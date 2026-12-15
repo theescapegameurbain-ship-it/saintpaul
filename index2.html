@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escape Game Urbain — Saint-Paul-en-Jarez</title>
+  <style>
+    :root {
+      --bg: #f5f2eb;
+      --card: #ffffff;
+      --ink: #17202a;
+      --muted: #566573;
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #c87d28;
+      --accent-soft: #fdf3e7;
+      --danger: #9b2226;
+      --danger-soft: #fdecec;
+      --success: #1e6f50;
+      --success-soft: #e8f5ee;
+      --border: #e2ddd3;
+      --shadow: 0 10px 28px rgba(23, 32, 42, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app { max-width: 540px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 32px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(23, 32, 42, 0.96); color: #fff;
+      padding: 10px 14px; display: none; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .topbar.active { display: flex; }
+
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+    .step-badge {
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.14); padding: 5px 9px; border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .topbar-back-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f5f2eb;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .topbar-back-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .topbar-back-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .timer-box { text-align: right; flex-shrink: 0; }
+    .timer-value { font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 800; color: #ffd166; }
+    .penalty-note { font-size: 0.7rem; color: #f4a261; min-height: 1em; }
+
+    .progress-track { height: 5px; background: #e2ddd3; width: 100%; display: none; }
+    .progress-track.active { display: block; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.35s ease; }
+
+    .container { padding: 14px 14px 0; flex: 1; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+
+    .hero-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .hero-banner {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      overflow: hidden;
+      background: #1b4332;
+    }
+
+    .hero-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(23, 32, 42, 0.12) 0%, rgba(23, 32, 42, 0.84) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+      color: #fff;
+    }
+
+    .hero-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(4px);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero-title {
+      font-size: 1.65rem;
+      line-height: 1.15;
+      margin: 0 0 4px;
+      color: #fff;
+      font-weight: 900;
+    }
+
+    .hero-subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .hero-body {
+      padding: 18px;
+    }
+
+    .perks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .perk-chip {
+      background: #faf8f4;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .perk-strong {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+
+    .perk-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.25;
+    }
+
+    .joker-strip {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: #f8f6f0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .form-heading {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0 0 4px;
+    }
+
+    .form-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .pill {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--primary);
+      background: #e6f0ec; padding: 5px 11px; border-radius: 999px; margin-bottom: 10px;
+    }
+
+    h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 10px; }
+    h2 { font-size: 1.2rem; line-height: 1.25; margin: 0 0 8px; }
+    h3 { font-size: 1.02rem; line-height: 1.3; margin: 18px 0 8px; color: var(--ink); }
+    p { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .rules-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 16px; }
+    .rule-item {
+      background: #faf8f4; border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; color: var(--ink);
+    }
+    .rule-item strong { display: block; margin-bottom: 2px; }
+
+    .safety-box {
+      background: var(--danger-soft);
+      border: 1.5px solid #f0b6b6;
+      border-left: 4px solid var(--danger);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin: 14px 0 18px;
+      color: #6e1518;
+      font-size: 0.9rem;
+    }
+    .safety-box strong { display: block; color: var(--danger); margin-bottom: 4px; }
+
+    .start-note {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    label { display: block; font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; color: var(--ink); }
+
+    input[type="text"] {
+      width: 100%; padding: 14px; font-size: 1rem; border: 1.5px solid #cfc8ba;
+      border-radius: 12px; background: #fff; color: var(--ink); margin-bottom: 14px;
+    }
+
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 14px 18px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #eef2ef; color: var(--ink); border: 1px solid var(--border); }
+    .btn-accent { background: var(--primary-light); color: #fff; box-shadow: 0 6px 16px rgba(27, 67, 50, 0.22); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border: 1px solid #f3c2c2; font-size: 0.92rem; padding: 12px 14px; }
+    .btn-row { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+
+    .buy-box {
+      margin-top: 4px;
+      padding: 15px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fffaf2 0%, var(--accent-soft) 100%);
+      border: 1.5px solid #e7be8a;
+      text-align: center;
+    }
+    .promo-tag {
+      display: inline-block;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .promo-title { font-size: 0.98rem; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+    .price-line { font-size: 0.95rem; color: var(--muted); margin-bottom: 12px; }
+    .old-price { text-decoration: line-through; color: var(--muted); margin-right: 6px; }
+    .new-price { font-size: 1.25rem; font-weight: 900; color: var(--primary); }
+
+    .direction-box {
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      padding: 13px 14px; border-radius: 10px; margin: 12px 0 14px; color: var(--ink); font-size: 0.95rem;
+    }
+
+    .stage-img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+      margin: 12px 0 14px;
+      border: 1px solid var(--border);
+      background: #ece7dc;
+    }
+
+    .observation-prompt {
+      background: #f4f7f5; border: 1px solid #d5e2dc; border-radius: 12px;
+      padding: 14px; margin-bottom: 14px; color: var(--ink); font-size: 0.95rem;
+    }
+
+    .feedback { border-radius: 12px; padding: 12px 14px; font-size: 0.92rem; margin-bottom: 14px; display: none; }
+    .feedback.show { display: block; }
+    .feedback.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #f2c4c4; }
+    .feedback.success { background: var(--success-soft); color: var(--success); border: 1px solid #b7e1ce; }
+    .feedback.skipped { background: var(--accent-soft); color: #7c4700; border: 1px solid #f0cfa0; }
+
+    .hints-section { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border); }
+    .hints-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 0.92rem; font-weight: 700; }
+    .hint-card { background: #faf8f4; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 8px; font-size: 0.9rem; }
+    .hint-locked { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hint-unlock-btn {
+      background: #fff; border: 1.5px solid var(--accent); color: #8a5008;
+      font-weight: 700; font-size: 0.82rem; padding: 9px 12px; border-radius: 9px; cursor: pointer;
+      white-space: nowrap;
+    }
+    .hint-unlock-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .skip-section { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border); }
+
+    .confirm-box {
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 13px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .confirm-box.danger {
+      background: var(--danger-soft);
+      border-color: #e6a8a8;
+    }
+    .confirm-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .confirm-btn-yes {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .confirm-btn-yes.danger { background: var(--danger); }
+    .confirm-btn-no {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .summary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 14px; }
+    .stat-box { background: #faf8f4; border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+    .stat-val { font-weight: 800; font-size: 1.05rem; color: var(--primary); }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); }
+
+    .recap-box {
+      background: #faf8f4;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .penalty-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .penalty-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .penalty-line strong {
+      color: var(--ink);
+    }
+
+    .puzzle-recap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .puzzle-recap-item {
+      background: #faf8f4;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      font-size: 0.88rem;
+    }
+
+    .puzzle-recap-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .puzzle-recap-title {
+      font-weight: 800;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+
+    .status-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-tag.solved {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .status-tag.skipped {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .puzzle-recap-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .puzzle-recap-explain {
+      font-size: 0.85rem;
+      color: var(--ink);
+      line-height: 1.42;
+    }
+
+    .final-recap-card {
+      background: var(--accent-soft);
+      border: 1px solid #e7be8a;
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: var(--ink);
+    }
+
+    .final-recap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 8px 0 6px;
+    }
+
+    .final-metric {
+      background: #fff;
+      border: 1px solid #e7be8a;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .final-metric-val {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+
+    .final-metric-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .leaderboard { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    .leaderboard th, .leaderboard td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    .leaderboard tr.highlight { background: #e8f5ee; font-weight: 700; }
+
+    .demo-banner { text-align: center; font-size: 0.85rem; color: var(--muted); padding: 10px 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="topbar" class="topbar">
+      <div class="topbar-left">
+        <span id="topbar-step" class="step-badge">Étape 1/6</span>
+        <button type="button" id="topbar-guide-btn" class="topbar-back-btn">← Guidage</button>
+      </div>
+      <div class="timer-box">
+        <div id="timer-display" class="timer-value">00:00</div>
+        <div id="penalty-display" class="penalty-note"></div>
+      </div>
+    </div>
+    <div id="progress-track" class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+
+    <div class="demo-banner">
+      <strong>Saint-Paul-en-Jarez</strong>
+    </div>
+
+    <main id="view" class="container"></main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://qfyxzkwuohyuhsizkygt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_cbmRyz7-uqLRVsqi6sXHpw_i9QfyKy7";
+    const COMMUNE_NAME = "Saint-Paul-en-Jarez";
+    const STRIPE_PAYMENT_URL = "https://buy.stripe.com/7sY00k4t37ZH1QH7xbbbG0g";
+
+    const HINT_PENALTY_SEC = 3 * 60;
+    const SKIP_PENALTY_SEC = 15 * 60;
+
+    const STAGES = [
+      {
+        id: 1,
+        title: "Mairie du village",
+        place: "Mairie de Saint-Paul-en-Jarez",
+        guideImage: "etape1.jpg",
+        puzzleImage: "etape1.jpg",
+        guide: "Vous démarrez devant la Mairie du village.",
+        question: "Vous êtes devant la mairie (vous voyez écrit MAIRIE en majuscules au dessus de votre tête : faites la somme des 2 nombres écrits de part et d'autre de l'entrée. Sur le mur à gauche vous verrez un panneau d'information, comptez le nombre de fois qu'il y a la lettre J. Ajoutez ce nombre à la somme précédente, c'est le résultat de l'énigme.",
+        acceptedAnswers: ["72", "soixante-douze", "soixante douze"],
+        successMsg: "Bien joué ! C'était bien 72 (34+36+2). Passage au guidage suivant...",
+        explanation: "La réponse attendue est 72 : la somme des deux nombres de part et d'autre de l'entrée (34 + 36) additionnée aux 2 lettres « J » relevées sur le panneau d'information (34 + 36 + 2 = 72).",
+        hints: [
+          "Le premier des 3 nombres est 34.",
+          "Il y a moins de 4 J sur le panneau.",
+          "La réponse est comprise entre 70 et 75."
+        ]
+      },
+      {
+        id: 2,
+        title: "La Place de Verdun",
+        place: "Place de Verdun",
+        guideImage: "etape3.jpg",
+        puzzleImage: "etape4.jpg",
+        guide: "Marchez environ 100 mètres dans le sens de la circulation en restant sur le trottoir à gauche jusqu'à arriver vers de petits escaliers à votre gauche pour arriver Place de Verdun vers une croix.",
+        question: "Cherchez autour de la croix 2 dates, la date de construction et la date de restauration. Faites le calcul suivant (date de restauration - date de construction). Ensuite, cherchez sur le monument des petites boules qui servent de pieds à la croix. Comptez combien il y en a. Faites le calcul suivant (Résultat du calcul précédent - nombre de boules), c'est le résultat de l'énigme.",
+        acceptedAnswers: ["169", "cent soixante-neuf", "cent soixante neuf"],
+        successMsg: "Exact ! C'est bien 169. Passage au guidage suivant...",
+        explanation: "La réponse attendue est 169 : on soustrait la date de construction à la date de restauration sur la croix, puis on retranche les 4 boules servant de pieds à la croix.",
+        hints: [
+          "Les dates sont placées sur la face latérale au pied de la croix.",
+          "Il y a 4 boules à compter.",
+          "Le résultat est compris entre 160 et 170."
+        ]
+      },
+      {
+        id: 3,
+        title: "Arrêt de bus",
+        place: "Arrêt de bus",
+        guideImage: "etape5.jpg",
+        puzzleImage: "etape6.jpg",
+        guide: "Revenez sur vos pas en descendant les escaliers et tournez à gauche pour reprendre la rue principale en continuant de faire le tour. Restez sur le trottoir de gauche et traversez au second passage piétons que vous verrez pour arriver à la Maison d'Artisanat d'Art puis marchez 10 mètres sur le trottoir de droite jusqu'à l'arrêt de bus.",
+        question: "Observez le panneau de l'arrêt de bus. Trouvez la société de 4 lettres responsable des bus passant à cet arrêt. Que signifie la dernière lettre de ce mot ?",
+        acceptedAnswers: ["stephanoise", "stéphanoise"],
+        successMsg: "Parfait ! C'est stéphanoise, le dernier S de STAS. Passage au guidage suivant...",
+        explanation: "La réponse attendue est « stéphanoise » : le réseau de bus est la STAS (Société des transports de l'agglomération stéphanoise), dont le dernier « S » signifie stéphanoise.",
+        hints: [
+          "La société est la STAS.",
+          "STA signifie Société des transports de l'agglomération...",
+          "Le dernier S est le nom des habitantes de la ville de Saint-Étienne."
+        ]
+      },
+      {
+        id: 4,
+        title: "Place du puits",
+        place: "Place du Puits",
+        guideImage: "etape7.jpg",
+        puzzleImage: "etape8.jpg",
+        guide: "Continuez sur le trottoir de droite et prenez la rue Henri-Tronel jusqu'à une petite place.",
+        question: "Ici faites un calcul simple, ajoutez la vitesse maximale inscrite sur un panneau au-dessus du sens interdit et la date inscrite sur le puits au centre de la place. Quel résultat obtenez-vous ?",
+        acceptedAnswers: ["1689", "mille six cent quatre-vingt-neuf", "mille six cent quatre vingt neuf"],
+        successMsg: "Bravo, c'est 1689 ! Passage au guidage suivant...",
+        explanation: "La réponse attendue est 1689 : on additionne la limitation de vitesse (20) au-dessus du sens interdit à la date inscrite au-dessus du puits.",
+        hints: [
+          "La vitesse est limitée à 20.",
+          "La date est inscrite au-dessus du puits.",
+          "La réponse est comprise entre 1600 et 1700."
+        ]
+      },
+      {
+        id: 5,
+        title: "Église",
+        place: "Église",
+        guideImage: "etape9.jpg",
+        puzzleImage: "etape10.jpg",
+        guide: "Faites demi-tour et retournez dans le village, continuez sur le trottoir de droite jusqu'au prochain passage piétons que vous traverserez pour vous retrouver devant l'Église.",
+        question: "Faites le tour de l'Église dans le sens de votre choix jusqu'à trouver une petite porte où il est écrit ENTREE DE L'EGLISE monument sous vidéosurveillance. Prenez la rue derrière vous lorsque vous regardez cette porte. Vous verrez un bâtiment s'appelant MAISON ... et vous êtes Rue des ... Les 2 mots manquants ont la même initiale. La réponse à l'énigme est la place dans l'alphabet de l'initiale des 2 mots manquants.",
+        acceptedAnswers: ["16", "seize"],
+        successMsg: "Bravo, c'est 16 ! Passage à l'énigme finale...",
+        explanation: "La réponse attendue est 16 : les deux mots commençant par la lettre P (16e lettre de l'alphabet) sont « Paroissiale » (Maison Paroissiale) et « Pénitents » (Rue des Pénitents).",
+        hints: [
+          "Faites bien le tour de l'église, vous trouverez la porte.",
+          "A = 1, B = 2...",
+          "C'est la maison Paroissiale et la rue des Pénitents."
+        ]
+      },
+      {
+        id: 6,
+        title: "Énigme finale",
+        place: "Parcours complet",
+        skipGuide: true,
+        isFinalDistance: true,
+        targetMeters: 495,
+        puzzleImage: "etape11.jpg",
+        question: "Combien de mètres fait le parcours en prenant le chemin le plus court (écrire un nombre uniquement, sans « m » ni « mètres ») ?"
+      }
+    ];
+
+    const state = {
+      screen: "home",
+      pseudo: "",
+      accessCode: "",
+      stageIndex: 0,
+      baseElapsedSec: 0,
+      penaltySec: 0,
+      distancePenaltySec: 0,
+      finalGuessMeters: null,
+      lastTickMs: null,
+      intervalId: null,
+      unlockedHintsByStage: {},
+      skippedStages: {},
+      confirmingHintIdx: null,
+      confirmingSkip: false,
+      feedback: null,
+      advancing: false,
+      leaderboard: [],
+      leaderboardLoading: false,
+      leaderboardError: null,
+      lastScoreId: null
+    };
+
+    async function checkAccessCodeOnSupabase(code) {
+      const cleanCode = (code || "").trim().toUpperCase();
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_code`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ p_code: cleanCode })
+      });
+
+      if (!res.ok) {
+        throw new Error("Erreur réseau Supabase");
+      }
+      return res.json();
+    }
+
+    async function saveScoreToSupabase({ pseudo, timeSec, hints, skipped, accessCode }) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          pseudo: pseudo.trim(),
+          time_sec: Math.max(0, Math.floor(timeSec)),
+          hints: Math.max(0, Math.floor(hints)),
+          skipped: Math.max(0, Math.floor(skipped)),
+          access_code: accessCode || null
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error("Erreur lors de l'enregistrement du score");
+      }
+
+      const rows = await res.json();
+      return Array.isArray(rows) && rows[0] ? rows[0].id : null;
+    }
+
+    async function fetchLeaderboardFromSupabase(limit = 20) {
+      const url = `${SUPABASE_URL}/rest/v1/leaderboard?select=id,pseudo,time_sec,hints,skipped,created_at&order=time_sec.asc,created_at.asc&limit=${limit}`;
+      const res = await fetch(url, {
+        headers: {
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      });
+
+      if (!res.ok) {
+        throw new Error("Erreur lors du chargement du classement");
+      }
+
+      return res.json();
+    }
+
+    function getTotalSeconds() {
+      return state.baseElapsedSec + state.penaltySec;
+    }
+
+    function formatTime(totalSec) {
+      const safe = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+    }
+
+    function formatDurationLabel(totalSec) {
+      const safe = Math.max(0, Math.floor(totalSec));
+      if (safe === 0) return "0 s";
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      if (mins > 0 && secs > 0) return `${mins} min ${secs} s`;
+      if (mins > 0) return `${mins} min`;
+      return `${secs} s`;
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[-.,!?;:'"’]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.lastTickMs = Date.now();
+      state.intervalId = setInterval(() => {
+        const now = Date.now();
+        const deltaSec = Math.floor((now - state.lastTickMs) / 1000);
+        if (deltaSec >= 1) {
+          state.baseElapsedSec += deltaSec;
+          state.lastTickMs += deltaSec * 1000;
+          updateTopbarOnly();
+        }
+      }, 250);
+    }
+
+    function stopTimer() {
+      if (state.intervalId) {
+        clearInterval(state.intervalId);
+        state.intervalId = null;
+      }
+    }
+
+    function returnToGuide() {
+      const currentStage = STAGES[state.stageIndex];
+      if (state.advancing || state.screen === "guide" || (currentStage && currentStage.skipGuide)) return;
+      state.confirmingHintIdx = null;
+      state.confirmingSkip = false;
+      state.screen = "guide";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateTopbarOnly() {
+      const topbar = document.getElementById("topbar");
+      const progressTrack = document.getElementById("progress-track");
+      const progressFill = document.getElementById("progress-fill");
+      const stepBadge = document.getElementById("topbar-step");
+      const guideBtn = document.getElementById("topbar-guide-btn");
+      const timerDisplay = document.getElementById("timer-display");
+      const penaltyDisplay = document.getElementById("penalty-display");
+
+      const inGame = state.screen === "guide" || state.screen === "puzzle";
+      topbar.classList.toggle("active", inGame);
+      progressTrack.classList.toggle("active", inGame);
+
+      if (inGame) {
+        const currentStage = STAGES[state.stageIndex];
+        const phaseLabel = state.screen === "guide" ? "Guidage" : "Énigme";
+        stepBadge.textContent = "Étape " + (state.stageIndex + 1) + "/" + STAGES.length + " • " + phaseLabel;
+        guideBtn.style.display = (state.screen === "puzzle" && !currentStage.skipGuide) ? "inline-flex" : "none";
+        guideBtn.disabled = state.advancing;
+        timerDisplay.textContent = formatTime(getTotalSeconds());
+        penaltyDisplay.textContent = state.penaltySec > 0 ? "Pénalités : +" + state.penaltySec + " sec" : "Sans pénalité";
+        const subStep = state.screen === "guide" ? 0.25 : 0.75;
+        const pct = ((state.stageIndex + subStep) / STAGES.length) * 100;
+        progressFill.style.width = Math.min(100, Math.round(pct)) + "%";
+      }
+    }
+
+    function goToNextStageOrFinish() {
+      state.advancing = true;
+      state.confirmingHintIdx = null;
+      state.confirmingSkip = false;
+      render();
+      setTimeout(async () => {
+        state.feedback = null;
+        state.advancing = false;
+        if (state.stageIndex + 1 < STAGES.length) {
+          state.stageIndex += 1;
+          state.screen = STAGES[state.stageIndex].skipGuide ? "puzzle" : "guide";
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+          stopTimer();
+          const totalHints = Object.values(state.unlockedHintsByStage).reduce((acc, arr) => acc + arr.length, 0);
+          const totalSkipped = Object.keys(state.skippedStages).length;
+          const finalTime = getTotalSeconds();
+
+          state.screen = "end";
+          state.leaderboardLoading = true;
+          state.leaderboardError = null;
+          state.lastScoreId = null;
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+
+          try {
+            const insertedId = await saveScoreToSupabase({
+              pseudo: state.pseudo,
+              timeSec: finalTime,
+              hints: totalHints,
+              skipped: totalSkipped,
+              accessCode: state.accessCode
+            });
+            state.lastScoreId = insertedId;
+            state.leaderboard = await fetchLeaderboardFromSupabase(20);
+          } catch (err) {
+            state.leaderboardError = "Score terminé, mais le classement partagé est temporairement indisponible.";
+          } finally {
+            state.leaderboardLoading = false;
+            render();
+          }
+        }
+      }, 900);
+    }
+
+    function render() {
+      updateTopbarOnly();
+      const view = document.getElementById("view");
+      const stage = STAGES[state.stageIndex];
+
+      if (state.screen === "home") {
+        view.innerHTML = `
+          <div class="card hero-card">
+            <div class="hero-banner">
+              <img src="etape1.jpg" alt="Départ devant la Mairie de Saint-Paul-en-Jarez" />
+              <div class="hero-overlay">
+                <span class="hero-pill">Escape Game dans le village</span>
+                <h1 class="hero-title">Les Mystères de Saint-Paul</h1>
+                <p class="hero-subtitle">Départ devant la Mairie • Saint-Paul-en-Jarez</p>
+              </div>
+            </div>
+
+            <div class="hero-body">
+              <p>Ouvrez l'œil, résolvez les énigmes en plein air et tentez de signer le meilleur chrono du village.</p>
+
+              <div class="perks-grid">
+                <div class="perk-chip">
+                  <span class="perk-strong">6 énigmes</span>
+                  <span class="perk-sub">De la Mairie au lieu final</span>
+                </div>
+                <div class="perk-chip">
+                  <span class="perk-strong">30 min – 1 h</span>
+                  <span class="perk-sub">À votre rythme</span>
+                </div>
+                <div class="perk-chip">
+                  <span class="perk-strong">Escape Game</span>
+                  <span class="perk-sub">Dans votre village</span>
+                </div>
+              </div>
+
+              <div class="buy-box">
+                <span class="promo-tag">Promo de Noël -50 %</span>
+                <div class="promo-title">Débloquez vite votre aventure !</div>
+                <div class="price-line">
+                  <span class="old-price">19,98 €</span>
+                  <span class="new-price">9,99 €</span>
+                </div>
+                <a href="${STRIPE_PAYMENT_URL}" target="_blank" rel="noopener" class="btn btn-accent">
+                  Profiter de l'offre à 9,99 €
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-heading">Déjà un code d'accès ?</div>
+            <p class="form-sub">Entrez votre code et votre pseudo d'enquêteur pour lancer le jeu.</p>
+            <form id="start-form">
+              <label for="code-input">Code d'accès</label>
+              <input id="code-input" type="text" maxlength="24" placeholder="Saisissez votre code d'accès" value="${escapeHtml(state.accessCode)}" required />
+
+              <label for="pseudo-input">Votre pseudo d'enquêteur</label>
+              <input id="pseudo-input" type="text" maxlength="30" placeholder="Exemple : L'explorateur de Saint Paul" value="${escapeHtml(state.pseudo)}" required />
+
+              <div id="code-feedback" class="feedback"></div>
+
+              <button type="submit" id="validate-code-btn" class="btn btn-primary">Valider le code</button>
+            </form>
+          </div>
+        `;
+
+        document.getElementById("start-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const codeVal = document.getElementById("code-input").value.trim().toUpperCase();
+          const pseudoVal = document.getElementById("pseudo-input").value.trim();
+          const fbEl = document.getElementById("code-feedback");
+          const submitBtn = document.getElementById("validate-code-btn");
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Vérification...";
+          fbEl.className = "feedback";
+          fbEl.textContent = "";
+
+          try {
+            const result = await checkAccessCodeOnSupabase(codeVal);
+
+            if (!result || !result.valid) {
+              fbEl.className = "feedback show error";
+              fbEl.textContent = "Code d'accès invalide. Vérifiez votre code ou profitez de l'offre ci-dessus.";
+              submitBtn.disabled = false;
+              submitBtn.textContent = "Valider le code";
+              return;
+            }
+
+            state.accessCode = codeVal;
+            state.pseudo = pseudoVal;
+            state.screen = "rules";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch (err) {
+            fbEl.className = "feedback show error";
+            fbEl.textContent = "Impossible de vérifier le code pour le moment. Réessayez dans un instant.";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Valider le code";
+          }
+        });
+        return;
+      }
+
+      if (state.screen === "rules") {
+        view.innerHTML = `
+          <div class="card">
+            <span class="pill">Code validé • Avant de partir</span>
+            <h1>Règles &amp; Sécurité</h1>
+            <p>Bonjour <strong>${escapeHtml(state.pseudo)}</strong> ! Voici les règles essentielles avant de démarrer votre parcours dans Saint-Paul-en-Jarez :</p>
+
+            <div class="rules-list">
+              <div class="rule-item"><strong>Déplacement &amp; observation</strong>Suivez le guidage, puis appuyez sur « J'y suis » pour afficher l'énigme.</div>
+              <div class="rule-item"><strong>Indices (+3 min)</strong>Vous avez le droit à 3 indices maximum par énigme mais chaque indice dévoilé ajoute 3 minutes de pénalité à votre chrono.</div>
+              <div class="rule-item"><strong>Passer une énigme (+15 min)</strong>Vous pouvez passer une énigme si vous bloquez, contre 15 minutes de pénalité.</div>
+            </div>
+
+            <div class="safety-box">
+              <strong>Attention à la circulation</strong>
+              Restez vigilants sur les trottoirs, aux traversées de routes et aux abords des rues fréquentées. Ne regardez pas votre écran en traversant.
+            </div>
+
+            <div class="start-note">Le chrono débutera immédiatement dès l'appui sur le bouton ci-dessous.</div>
+            <button type="button" id="launch-game-btn" class="btn btn-primary">
+              Lancer la partie (chrono immédiat)
+            </button>
+          </div>
+        `;
+
+        document.getElementById("launch-game-btn").addEventListener("click", () => {
+          state.stageIndex = 0;
+          state.baseElapsedSec = 0;
+          state.penaltySec = 0;
+          state.distancePenaltySec = 0;
+          state.finalGuessMeters = null;
+          state.unlockedHintsByStage = {};
+          state.skippedStages = {};
+          state.confirmingHintIdx = null;
+          state.confirmingSkip = false;
+          state.feedback = null;
+          state.advancing = false;
+          state.screen = "guide";
+          startTimer();
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        return;
+      }
+
+      if (state.screen === "guide") {
+        view.innerHTML = `
+          <div class="card">
+            <span class="pill">Guidage • Étape ${stage.id} / ${STAGES.length}</span>
+            <h2>${escapeHtml(stage.title)}</h2>
+
+            <div class="direction-box">${escapeHtml(stage.guide)}</div>
+
+            <img
+              src="${escapeHtml(stage.guideImage)}"
+              alt="Guidage étape ${stage.id} — ${escapeHtml(stage.title)}"
+              class="stage-img"
+            />
+
+            <div class="btn-row">
+              <button type="button" id="arrived-btn" class="btn btn-primary">
+                J'y suis, je veux l'énigme
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("arrived-btn").addEventListener("click", () => {
+          state.feedback = null;
+          state.confirmingHintIdx = null;
+          state.confirmingSkip = false;
+          state.screen = "puzzle";
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        return;
+      }
+
+      if (state.screen === "puzzle") {
+        const hasHintsAndSkip = !stage.isFinalDistance && Array.isArray(stage.hints);
+        const unlocked = state.unlockedHintsByStage[state.stageIndex] || [];
+
+        const hintsHtml = hasHintsAndSkip
+          ? stage.hints.map((hintText, idx) => {
+              const isUnlocked = unlocked.includes(idx);
+              const prevUnlocked = idx === 0 || unlocked.includes(idx - 1);
+
+              if (isUnlocked) {
+                return `<div class="hint-card"><strong>Indice ${idx + 1} :</strong> ${escapeHtml(hintText)}</div>`;
+              }
+
+              if (state.confirmingHintIdx === idx && !state.advancing) {
+                return `
+                  <div class="confirm-box">
+                    <div class="confirm-title">Êtes-vous sûr de vouloir l'indice ${idx + 1} ? Cela ajoute 3 min de pénalité.</div>
+                    <div class="confirm-actions">
+                      <button type="button" class="confirm-btn-yes confirm-hint-yes" data-hint-idx="${idx}">Oui (+3 min)</button>
+                      <button type="button" class="confirm-btn-no confirm-hint-no">Annuler</button>
+                    </div>
+                  </div>
+                `;
+              }
+
+              return `
+                <div class="hint-card">
+                  <div class="hint-locked">
+                    <span>Indice ${idx + 1} (verrouillé)</span>
+                    <button type="button" class="hint-unlock-btn" data-hint-idx="${idx}" ${prevUnlocked && !state.advancing ? "" : "disabled"}>
+                      Indice (+3 min)
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : "";
+
+        const skipHtml = hasHintsAndSkip
+          ? (state.confirmingSkip && !state.advancing
+            ? `
+              <div class="confirm-box danger">
+                <div class="confirm-title">Êtes-vous sûr de vouloir passer cette énigme ? Cela ajoute 15 min de pénalité.</div>
+                <div class="confirm-actions">
+                  <button type="button" id="confirm-skip-yes" class="confirm-btn-yes danger">Oui, passer (+15 min)</button>
+                  <button type="button" id="confirm-skip-no" class="confirm-btn-no">Annuler</button>
+                </div>
+              </div>
+            `
+            : `
+              <button type="button" id="skip-btn" class="btn btn-danger-soft" ${state.advancing ? "disabled" : ""}>
+                Passer cette énigme (+15 min)
+              </button>
+            `)
+          : "";
+
+        const fbClass = state.feedback ? "feedback show " + state.feedback.type : "feedback";
+
+        view.innerHTML = `
+          <div class="card">
+            <span class="pill">Énigme • ${escapeHtml(stage.place)}</span>
+            <h2>Étape ${stage.id} — ${escapeHtml(stage.title)}</h2>
+
+            <img
+              src="${escapeHtml(stage.puzzleImage)}"
+              alt="Énigme étape ${stage.id} — ${escapeHtml(stage.title)}"
+              class="stage-img"
+            />
+
+            <div class="observation-prompt"><strong>Énigme :</strong><br />${escapeHtml(stage.question)}</div>
+
+            <div class="${fbClass}">${state.feedback ? escapeHtml(state.feedback.text) : ""}</div>
+
+            <form id="answer-form">
+              <label for="answer-input">Votre réponse</label>
+              <input
+                id="answer-input"
+                type="text"
+                ${stage.isFinalDistance ? 'inputmode="numeric" pattern="[0-9]*"' : ""}
+                autocomplete="off"
+                placeholder="${stage.isFinalDistance ? "Ex. : 500" : "Saisissez votre réponse..."}"
+                ${state.advancing ? "disabled" : ""}
+              />
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" ${state.advancing ? "disabled" : ""}>Valider ma réponse</button>
+              </div>
+            </form>
+
+            ${hasHintsAndSkip ? `
+              <div class="hints-section">
+                <div class="hints-header">
+                  <span>Indices (${unlocked.length} / 3)</span>
+                  <span style="color: var(--muted); font-weight: 500;">+3 min / indice</span>
+                </div>
+                ${hintsHtml}
+              </div>
+
+              <div class="skip-section">
+                ${skipHtml}
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        document.getElementById("answer-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (state.advancing) return;
+          const rawVal = document.getElementById("answer-input").value.trim();
+          if (!rawVal) return;
+
+          if (stage.isFinalDistance) {
+            if (!/^\d+$/.test(rawVal)) {
+              state.feedback = {
+                type: "error",
+                text: "Entrez uniquement un nombre entier (sans « m », ni « mètres », ni espace)."
+              };
+              render();
+              return;
+            }
+
+            const guess = Number(rawVal);
+            const diffMeters = Math.abs(guess - stage.targetMeters);
+            state.finalGuessMeters = guess;
+            state.distancePenaltySec = diffMeters;
+            state.penaltySec += diffMeters;
+            updateTopbarOnly();
+
+            state.feedback = {
+              type: "success",
+              text: diffMeters === 0
+                ? "Bravo, pile 495 mètres ! Aucun malus ajouté..."
+                : `Réponse enregistrée : écart de ${diffMeters} m avec ${stage.targetMeters} m (+${diffMeters} sec de malus). Calcul du score final...`
+            };
+            goToNextStageOrFinish();
+            return;
+          }
+
+          const norm = normalizeText(rawVal);
+          if (stage.acceptedAnswers.map(normalizeText).includes(norm)) {
+            state.feedback = { type: "success", text: stage.successMsg };
+            goToNextStageOrFinish();
+          } else {
+            state.feedback = { type: "error", text: "Ce n'est pas ça. Réessayez ou utilisez un indice." };
+            render();
+          }
+        });
+
+        document.querySelectorAll(".hint-unlock-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (state.advancing) return;
+            state.confirmingSkip = false;
+            state.confirmingHintIdx = Number(btn.getAttribute("data-hint-idx"));
+            render();
+          });
+        });
+
+        document.querySelectorAll(".confirm-hint-yes").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (state.advancing) return;
+            const idx = Number(btn.getAttribute("data-hint-idx"));
+            const current = state.unlockedHintsByStage[state.stageIndex] || [];
+            if (!current.includes(idx)) {
+              state.unlockedHintsByStage[state.stageIndex] = [...current, idx];
+              state.penaltySec += HINT_PENALTY_SEC;
+              state.feedback = null;
+            }
+            state.confirmingHintIdx = null;
+            render();
+          });
+        });
+
+        document.querySelectorAll(".confirm-hint-no").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.confirmingHintIdx = null;
+            render();
+          });
+        });
+
+        const skipBtn = document.getElementById("skip-btn");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", () => {
+            if (state.advancing) return;
+            state.confirmingHintIdx = null;
+            state.confirmingSkip = true;
+            render();
+          });
+        }
+
+        const skipYes = document.getElementById("confirm-skip-yes");
+        if (skipYes) {
+          skipYes.addEventListener("click", () => {
+            if (state.advancing) return;
+            state.confirmingSkip = false;
+            state.penaltySec += SKIP_PENALTY_SEC;
+            state.skippedStages[state.stageIndex] = true;
+            state.feedback = { type: "skipped", text: "Énigme passée (+15 min). Passage au guidage suivant..." };
+            goToNextStageOrFinish();
+          });
+        }
+
+        const skipNo = document.getElementById("confirm-skip-no");
+        if (skipNo) {
+          skipNo.addEventListener("click", () => {
+            state.confirmingSkip = false;
+            render();
+          });
+        }
+        return;
+      }
+
+      if (state.screen === "end") {
+        const standardStages = STAGES.filter((s) => !s.isFinalDistance);
+        const finalStage = STAGES.find((s) => s.isFinalDistance);
+
+        const totalHints = Object.values(state.unlockedHintsByStage).reduce((acc, arr) => acc + arr.length, 0);
+        const totalSkipped = Object.keys(state.skippedStages).length;
+        const solvedCount = standardStages.filter((_, idx) => !state.skippedStages[idx]).length;
+
+        const hintPenaltySec = totalHints * HINT_PENALTY_SEC;
+        const skipPenaltySec = totalSkipped * SKIP_PENALTY_SEC;
+        const distPenaltySec = state.distancePenaltySec;
+        const totalTimeSec = getTotalSeconds();
+
+        const diffMeters = state.finalGuessMeters !== null && finalStage
+          ? Math.abs(state.finalGuessMeters - finalStage.targetMeters)
+          : 0;
+
+        const puzzleRecapHtml = standardStages.map((st, idx) => {
+          const isSkipped = Boolean(state.skippedStages[idx]);
+          const hintsUsed = (state.unlockedHintsByStage[idx] || []).length;
+          return `
+            <div class="puzzle-recap-item">
+              <div class="puzzle-recap-top">
+                <span class="puzzle-recap-title">Énigme ${st.id} — ${escapeHtml(st.title)}</span>
+                <span class="status-tag ${isSkipped ? "skipped" : "solved"}">${isSkipped ? "Passée" : "Résolue"}</span>
+              </div>
+              <div class="puzzle-recap-meta">
+                Indices utilisés : <strong>${hintsUsed} / 3</strong>${hintsUsed > 0 ? ` (+${formatDurationLabel(hintsUsed * HINT_PENALTY_SEC)})` : ""} • ${isSkipped ? "Énigme passée (+15 min)" : "Énigme résolue"}
+              </div>
+              <div class="puzzle-recap-explain"><strong>Explication :</strong> ${escapeHtml(st.explanation)}</div>
+            </div>
+          `;
+        }).join("");
+
+        let rowsHtml = "";
+        if (state.leaderboardLoading) {
+          rowsHtml = `<tr><td colspan="4">Enregistrement et chargement du classement...</td></tr>`;
+        } else if (state.leaderboard.length) {
+          rowsHtml = state.leaderboard.map((row, i) => `
+            <tr${row.id === state.lastScoreId ? ' class="highlight"' : ""}>
+              <td>#${i + 1}</td>
+              <td>${escapeHtml(row.pseudo)}</td>
+              <td><strong>${formatTime(row.time_sec)}</strong></td>
+              <td>${row.hints}</td>
+            </tr>
+          `).join("");
+        } else {
+          rowsHtml = `<tr><td colspan="4">Aucun score enregistré pour le moment.</td></tr>`;
+        }
+
+        view.innerHTML = `
+          <div class="card">
+            <span class="pill">Terminé • Classement &amp; Récap</span>
+            <h1>Bravo ${escapeHtml(state.pseudo)} !</h1>
+
+            <div class="summary-stats">
+              <div class="stat-box">
+                <div class="stat-val">${formatTime(totalTimeSec)}</div>
+                <div class="stat-lbl">Temps total</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val">${solvedCount} / ${standardStages.length}</div>
+                <div class="stat-lbl">Énigmes résolues</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val">${totalHints}</div>
+                <div class="stat-lbl">Indices utilisés</div>
+              </div>
+            </div>
+
+            <div class="recap-box">
+              <strong>Détail du temps &amp; des pénalités</strong>
+              <div class="penalty-lines">
+                <div class="penalty-line">
+                  <span>Temps écoulé (hors pénalités)</span>
+                  <strong>${formatTime(state.baseElapsedSec)}</strong>
+                </div>
+                <div class="penalty-line">
+                  <span>Pénalités indices (${totalHints} × 3 min)</span>
+                  <strong>+${formatDurationLabel(hintPenaltySec)}</strong>
+                </div>
+                <div class="penalty-line">
+                  <span>Pénalités énigmes passées (${totalSkipped} × 15 min)</span>
+                  <strong>+${formatDurationLabel(skipPenaltySec)}</strong>
+                </div>
+                <div class="penalty-line">
+                  <span>Malus écart distance finale (${diffMeters} m)</span>
+                  <strong>+${distPenaltySec} sec</strong>
+                </div>
+                <div class="penalty-line">
+                  <span><strong>Temps total retenu</strong></span>
+                  <strong>${formatTime(totalTimeSec)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <h3>Récapitulatif des énigmes</h3>
+            <div class="puzzle-recap-list">
+              ${puzzleRecapHtml}
+            </div>
+
+            <h3>Énigme finale — Distance du parcours</h3>
+            <div class="final-recap-card">
+              <div class="final-recap-grid">
+                <div class="final-metric">
+                  <div class="final-metric-val">${state.finalGuessMeters !== null ? state.finalGuessMeters + " m" : "—"}</div>
+                  <div class="final-metric-lbl">Votre réponse</div>
+                </div>
+                <div class="final-metric">
+                  <div class="final-metric-val">${finalStage ? finalStage.targetMeters + " m" : "495 m"}</div>
+                  <div class="final-metric-lbl">Bonne distance</div>
+                </div>
+                <div class="final-metric">
+                  <div class="final-metric-val">${diffMeters} m</div>
+                  <div class="final-metric-lbl">Différence (+${distPenaltySec} s)</div>
+                </div>
+              </div>
+              <div>La distance de référence du parcours le plus court est de <strong>${finalStage ? finalStage.targetMeters : 495} mètres</strong>. Votre écart est de <strong>${diffMeters} mètre${diffMeters > 1 ? "s" : ""}</strong>.</div>
+            </div>
+
+            <h3>Classement général</h3>
+            ${state.leaderboardError ? `<div class="feedback show error">${escapeHtml(state.leaderboardError)}</div>` : ""}
+            <table class="leaderboard">
+              <thead><tr><th>Rang</th><th>Équipe</th><th>Temps</th><th>Indices</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+
+            <div class="btn-row" style="margin-top: 18px;">
+              <button type="button" id="replay-btn" class="btn btn-secondary">Retour à l'accueil</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("replay-btn").addEventListener("click", () => {
+          state.screen = "home";
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+    }
+
+    document.getElementById("topbar-guide-btn").addEventListener("click", returnToGuide);
+
+    render();
+  </script>
+</body>
+</html>
